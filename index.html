@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RunStaff — Plataforma de Staff para Corridas</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f2ee;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --gray: #1a1a1a;
+    --gray2: #2a2a2a;
+    --gray3: #3a3a3a;
+    --muted: #888;
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 4px;
+    --radius-lg: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NOISE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--gray2);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 24px;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .logo span { color: var(--white); }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .btn-nav {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--gray3);
+    background: transparent;
+    color: var(--white);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-nav:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-nav.primary {
+    background: var(--accent);
+    color: var(--black);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-nav.primary:hover { background: #d4eb3a; color: var(--black); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    padding: 80px 24px 60px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--gray2);
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 80% 50%, rgba(232,255,71,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--gray2);
+    border: 1px solid var(--gray3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+  }
+  .hero-tag::before { content:''; width:6px; height:6px; background:var(--accent); border-radius:50%; }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(52px, 8vw, 96px);
+    line-height: 0.92;
+    letter-spacing: -1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .hero h1 .line-accent { color: var(--accent); }
+  .hero-sub {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 420px;
+    margin-bottom: 32px;
+    font-weight: 300;
+  }
+  .hero-stats {
+    display: flex; gap: 32px; flex-wrap: wrap;
+  }
+  .stat-item { }
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--white);
+    line-height: 1;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* CORRIDAS SECTION */
+  .section { padding: 48px 24px; }
+  .section-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: -0.5px;
+  }
+  .section-count {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* CORRIDA CARD */
+  .grid-corridas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .card:hover { border-color: var(--gray3); transform: translateY(-2px); }
+  .card-img {
+    width: 100%; height: 160px;
+    object-fit: cover;
+    display: block;
+    background: var(--gray2);
+  }
+  .card-img-placeholder {
+    width: 100%; height: 160px;
+    background: var(--gray2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+    color: var(--gray3);
+    flex-shrink: 0;
+  }
+  .card-body { padding: 20px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .card-nome {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: -0.3px;
+    line-height: 1.1;
+  }
+  .card-meta {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .meta-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--muted);
+  }
+  .meta-row svg { flex-shrink: 0; }
+  .meta-val { color: var(--white); font-weight: 400; }
+
+  /* VAGAS BAR */
+  .vagas-wrap { }
+  .vagas-header {
+    display: flex; justify-content: space-between;
+    font-size: 12px; margin-bottom: 6px;
+  }
+  .vagas-label { color: var(--muted); }
+  .vagas-num { font-weight: 600; }
+  .vagas-num.ok { color: var(--accent); }
+  .vagas-num.low { color: var(--accent2); }
+  .vagas-num.zero { color: #ff4444; }
+  .progress-bar {
+    height: 4px; background: var(--gray2); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 0.4s;
+  }
+  .progress-fill.ok { background: var(--accent); }
+  .progress-fill.low { background: var(--accent2); }
+  .progress-fill.zero { background: var(--gray3); width: 100% !important; }
+
+  /* CARD FOOTER */
+  .card-footer {
+    padding: 0 20px 20px;
+    display: flex; gap: 8px;
+  }
+  .btn {
+    flex: 1;
+    padding: 11px 16px;
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--black);
+  }
+  .btn-primary:hover { background: #d4eb3a; }
+  .btn-primary:disabled {
+    background: var(--gray2);
+    color: var(--gray3);
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: var(--gray2);
+    color: var(--muted);
+    border: 1px solid var(--gray3);
+  }
+  .btn-secondary:hover { color: var(--white); border-color: var(--muted); }
+
+  .badge-esgotado {
+    display: inline-block;
+    background: rgba(255,68,68,0.12);
+    color: #ff6666;
+    border: 1px solid rgba(255,68,68,0.2);
+    border-radius: var(--radius);
+    font-size: 11px; font-weight: 600;
+    padding: 4px 10px; letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--muted);
+  }
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state h3 { font-family: var(--font-display); font-size: 24px; color: var(--white); margin-bottom: 8px; }
+
+  /* MODAL OVERLAY */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    border-radius: 12px;
+    width: 100%; max-width: 440px;
+    max-height: 90vh; overflow-y: auto;
+    padding: 28px;
+    position: relative;
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: var(--gray2); border: none;
+    color: var(--muted); font-size: 18px;
+    width: 32px; height: 32px;
+    border-radius: 50%; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { background: var(--gray3); color: var(--white); }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 26px; font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 4px; letter-spacing: -0.3px;
+  }
+  .modal-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.8px; margin-bottom: 6px;
+  }
+  .form-input {
+    width: 100%;
+    background: var(--gray2);
+    border: 1px solid var(--gray3);
+    border-radius: var(--radius);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 10px 14px;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--gray3); }
+  .form-input.error { border-color: #ff4444; }
+  .form-error { font-size: 11px; color: #ff6666; margin-top: 4px; }
+  select.form-input { appearance: none; cursor: pointer; }
+
+  /* INFO MODAL */
+  .info-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray2);
+  }
+  .info-row:last-of-type { border-bottom: none; }
+  .info-icon { font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+  .info-content {}
+  .info-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .info-value { font-size: 15px; font-weight: 400; margin-top: 2px; }
+
+  /* TOAST */
+  #toast-container {
+    position: fixed; bottom: 24px; right: 24px;
+    z-index: 999; display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: var(--gray2);
+    border: 1px solid var(--gray3);
+    border-radius: var(--radius-lg);
+    padding: 14px 18px;
+    font-size: 14px;
+    min-width: 260px;
+    animation: toastIn 0.25s ease;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.success { border-color: var(--accent); }
+  .toast.error { border-color: #ff4444; }
+  @keyframes toastIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: none; } }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--gray2);
+    padding: 24px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--gray3);
+  }
+
+  /* SUCESSO STATE */
+  .success-state {
+    text-align: center; padding: 20px 0;
+  }
+  .success-icon {
+    width: 64px; height: 64px;
+    background: rgba(232,255,71,0.1);
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 16px;
+  }
+  .success-title {
+    font-family: var(--font-display);
+    font-size: 26px; font-weight: 700; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .success-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .wpp-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #25d366;
+    color: #fff;
+    font-weight: 600; font-size: 14px;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .wpp-btn:hover { background: #1ebe5a; }
+
+  @media (max-width: 640px) {
+    nav { padding: 0 16px; height: 54px; }
+    .logo { font-size: 20px; }
+    .hero { padding: 48px 16px 40px; }
+    .hero h1 { font-size: clamp(44px, 14vw, 64px); }
+    .hero-sub { font-size: 14px; }
+    .hero-stats { gap: 20px; }
+    .stat-num { font-size: 26px; }
+    .section { padding: 32px 16px; }
+    .section-title { font-size: 24px; }
+    .grid-corridas { grid-template-columns: 1fr; gap: 12px; }
+    .card-footer { flex-direction: column; }
+    .card-footer .btn { width: 100%; }
+    .modal { padding: 20px 16px; border-radius: 16px 16px 0 0; margin: auto 0 0; max-height: 92vh; }
+    .overlay { align-items: flex-end; padding: 0; }
+    .success-state { padding: 10px 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="#"><span>Run</span>Staff</a>
+  <div class="nav-right">
+    <a class="btn-nav" href="admin.html">Admin</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-tag">Plataforma de Staff para Corridas</div>
+  <h1>
+    Seja<br>
+    <span class="line-accent">Staff</span><br>
+    de Corridas
+  </h1>
+  <p class="hero-sub">Encontre corridas, garanta sua vaga como voluntário e receba direto via PIX.</p>
+  <div class="hero-stats" id="hero-stats">
+    <div class="stat-item">
+      <div class="stat-num" id="stat-corridas">0</div>
+      <div class="stat-label">Corridas abertas</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="stat-vagas">0</div>
+      <div class="stat-label">Vagas disponíveis</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="stat-staffs">0</div>
+      <div class="stat-label">Staffs inscritos</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <h2 class="section-title">Corridas Abertas</h2>
+    <span class="section-count" id="corridas-count"></span>
+  </div>
+  <div class="grid-corridas" id="grid-corridas"></div>
+</section>
+
+<footer>
+  © 2025 RunStaff · Plataforma de gestão de staff para corridas de rua
+</footer>
+
+<!-- MODAL INFO -->
+<div class="overlay" id="modal-info">
+  <div class="modal">
+    <button class="modal-close" onclick="fecharInfo()">✕</button>
+    <div class="modal-title" id="info-nome"></div>
+    <div class="modal-subtitle" id="info-local-sub"></div>
+    <img id="info-img" style="width:100%;border-radius:8px;margin-bottom:20px;display:none;object-fit:cover;max-height:200px;">
+    <div id="info-rows"></div>
+  </div>
+</div>
+
+<!-- MODAL INSCRIÇÃO -->
+<div class="overlay" id="modal-inscricao">
+  <div class="modal">
+    <button class="modal-close" onclick="fecharInscricao()">✕</button>
+    <div id="form-content">
+      <div class="modal-title">Quero ser Staff</div>
+      <div class="modal-subtitle" id="inscricao-subtitle">Preencha seus dados para se inscrever</div>
+
+      <div class="form-group">
+        <label class="form-label">Nome completo *</label>
+        <input class="form-input" id="inp-nome" placeholder="Seu nome completo">
+        <div class="form-error" id="err-nome"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Telefone / WhatsApp *</label>
+        <input class="form-input" id="inp-tel" placeholder="(11) 99999-9999" maxlength="15">
+        <div class="form-error" id="err-tel"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Corrida *</label>
+        <select class="form-input" id="inp-corrida"></select>
+        <div class="form-error" id="err-corrida"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Chave PIX *</label>
+        <input class="form-input" id="inp-pix" placeholder="CPF, e-mail, telefone ou chave aleatória">
+        <div class="form-error" id="err-pix"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tamanho da camiseta</label>
+        <select class="form-input" id="inp-camiseta">
+          <option value="">Selecionar</option>
+          <option>PP</option><option>P</option><option>M</option>
+          <option>G</option><option>GG</option><option>XGG</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Experiência anterior</label>
+        <select class="form-input" id="inp-exp">
+          <option value="Nenhuma">Primeira vez</option>
+          <option value="1-2 corridas">1 a 2 corridas</option>
+          <option value="3-5 corridas">3 a 5 corridas</option>
+          <option value="Mais de 5">Mais de 5 corridas</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px;padding:13px" onclick="salvarInscricao()">
+        Confirmar Inscrição
+      </button>
+    </div>
+    <div class="success-state" id="success-content" style="display:none">
+      <div class="success-icon">✓</div>
+      <div class="success-title">Inscrição enviada!</div>
+      <div class="success-sub" id="success-msg"></div>
+      <a id="wpp-link" class="wpp-btn" href="#" target="_blank">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Confirmar via WhatsApp
+      </a>
+      <button class="btn btn-secondary" style="width:100%;margin-top:10px" onclick="fecharInscricao()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ── DADOS ──────────────────────────────────────────
+const DB_CORRIDAS = 'rs_corridas';
+const DB_STAFFS   = 'rs_staffs';
+
+function getCorridas() {
+  try { return JSON.parse(localStorage.getItem(DB_CORRIDAS)) || []; } catch { return []; }
+}
+function getStaffs() {
+  try { return JSON.parse(localStorage.getItem(DB_STAFFS)) || []; } catch { return []; }
+}
+function saveStaffs(s) { localStorage.setItem(DB_STAFFS, JSON.stringify(s)); }
+
+let corridaSelecionada = null;
+
+// ── RENDER ─────────────────────────────────────────
+function render() {
+  const corridas = getCorridas();
+  const staffs   = getStaffs();
+  const grid     = document.getElementById('grid-corridas');
+
+  const abertas = corridas.filter(c => c.status !== 'encerrada');
+
+  // Stats
+  let totalVagas = 0;
+  abertas.forEach((c, i) => {
+    const inscritos = staffs.filter(s => s.corridaId === c.id).length;
+    const livres = Math.max(0, c.total - inscritos);
+    totalVagas += livres;
+  });
+  document.getElementById('stat-corridas').textContent = abertas.length;
+  document.getElementById('stat-vagas').textContent = totalVagas;
+  document.getElementById('stat-staffs').textContent = staffs.length;
+  document.getElementById('corridas-count').textContent = abertas.length + ' disponíveis';
+
+  // Populate select
+  const sel = document.getElementById('inp-corrida');
+  sel.innerHTML = '';
+  abertas.forEach(c => {
+    const inscritos = staffs.filter(s => s.corridaId === c.id).length;
+    const livres = Math.max(0, c.total - inscritos);
+    if (livres > 0) {
+      sel.innerHTML += `<option value="${c.id}">${c.nome} — ${c.dia}</option>`;
+    }
+  });
+
+  if (abertas.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">🏃</div>
+        <h3>Nenhuma corrida aberta</h3>
+        <p>Volte em breve para novas oportunidades!</p>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = '';
+  abertas.forEach(c => {
+    const inscritos = staffs.filter(s => s.corridaId === c.id).length;
+    const livres = Math.max(0, c.total - inscritos);
+    const pct = c.total > 0 ? Math.round((inscritos / c.total) * 100) : 0;
+
+    let vagasClass = 'ok';
+    if (livres === 0) vagasClass = 'zero';
+    else if (livres <= 3) vagasClass = 'low';
+
+    const imgHtml = c.imagem
+      ? `<img class="card-img" src="${c.imagem}" alt="${c.nome}">`
+      : `<div class="card-img-placeholder">🏃</div>`;
+
+    const footerHtml = livres > 0
+      ? `<button class="btn btn-primary" onclick="abrirInscricao('${c.id}')">Quero ser Staff</button>
+         <button class="btn btn-secondary" onclick="abrirInfo('${c.id}')">Ver detalhes</button>`
+      : `<span class="badge-esgotado">Vagas esgotadas</span>
+         <button class="btn btn-secondary" onclick="abrirInfo('${c.id}')">Ver detalhes</button>`;
+
+    grid.innerHTML += `
+      <div class="card">
+        ${imgHtml}
+        <div class="card-body">
+          <div class="card-nome">${c.nome}</div>
+          <div class="card-meta">
+            <div class="meta-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span class="meta-val">${c.local}</span>
+            </div>
+            <div class="meta-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="meta-val">${c.dia}</span>
+            </div>
+            <div class="meta-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span class="meta-val">Staff: ${c.staffHorario || c.horario}</span>
+            </div>
+            ${c.valor ? `<div class="meta-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              <span class="meta-val" style="color:var(--accent)">R$ ${c.valor}</span>
+            </div>` : ''}
+          </div>
+          <div class="vagas-wrap">
+            <div class="vagas-header">
+              <span class="vagas-label">Vagas disponíveis</span>
+              <span class="vagas-num ${vagasClass}">${livres}/${c.total}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill ${vagasClass}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">${footerHtml}</div>
+      </div>`;
+  });
+}
+
+// ── INFO ───────────────────────────────────────────
+function abrirInfo(id) {
+  const c = getCorridas().find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('info-nome').textContent = c.nome;
+  document.getElementById('info-local-sub').textContent = c.local;
+  const img = document.getElementById('info-img');
+  if (c.imagem) { img.src = c.imagem; img.style.display = 'block'; }
+  else { img.style.display = 'none'; }
+  document.getElementById('info-rows').innerHTML = `
+    <div class="info-row"><span class="info-icon">📅</span><div class="info-content"><div class="info-label">Data</div><div class="info-value">${c.dia}</div></div></div>
+    <div class="info-row"><span class="info-icon">🕐</span><div class="info-content"><div class="info-label">Horário da corrida</div><div class="info-value">${c.horario}</div></div></div>
+    <div class="info-row"><span class="info-icon">🦺</span><div class="info-content"><div class="info-label">Horário do staff</div><div class="info-value">${c.staffHorario || c.horario}</div></div></div>
+    <div class="info-row"><span class="info-icon">📍</span><div class="info-content"><div class="info-label">Local</div><div class="info-value">${c.local}</div></div></div>
+    ${c.valor ? `<div class="info-row"><span class="info-icon">💰</span><div class="info-content"><div class="info-label">Cachê do staff</div><div class="info-value" style="color:var(--accent);font-weight:600">R$ ${c.valor}</div></div></div>` : ''}
+    ${c.descricao ? `<div class="info-row"><span class="info-icon">📝</span><div class="info-content"><div class="info-label">Descrição</div><div class="info-value">${c.descricao}</div></div></div>` : ''}
+  `;
+  document.getElementById('modal-info').classList.add('open');
+}
+function fecharInfo() { document.getElementById('modal-info').classList.remove('open'); }
+
+// ── INSCRIÇÃO ──────────────────────────────────────
+function abrirInscricao(id) {
+  corridaSelecionada = id;
+  // Reset form
+  document.getElementById('form-content').style.display = 'block';
+  document.getElementById('success-content').style.display = 'none';
+  ['nome','tel','pix','corrida'].forEach(f => {
+    const e = document.getElementById('err-'+f);
+    if (e) e.textContent = '';
+    const i = document.getElementById('inp-'+f);
+    if (i) i.classList.remove('error');
+  });
+  // Set corrida
+  const sel = document.getElementById('inp-corrida');
+  if (id) sel.value = id;
+  const c = getCorridas().find(x => x.id === id);
+  if (c) document.getElementById('inscricao-subtitle').textContent = `${c.nome} · ${c.dia}`;
+  document.getElementById('modal-inscricao').classList.add('open');
+}
+function fecharInscricao() {
+  document.getElementById('modal-inscricao').classList.remove('open');
+  corridaSelecionada = null;
+}
+
+function mascaraTel(e) {
+  let v = e.value.replace(/\D/g,'');
+  if (v.length > 11) v = v.slice(0,11);
+  if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+  else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+  else if (v.length > 0) v = `(${v}`;
+  e.value = v;
+}
+document.getElementById('inp-tel').addEventListener('input', e => mascaraTel(e.target));
+
+function validar() {
+  let ok = true;
+  const campos = [
+    { id: 'nome', err: 'nome', msg: 'Nome obrigatório', valid: v => v.trim().length >= 3 },
+    { id: 'tel',  err: 'tel',  msg: 'Telefone inválido', valid: v => v.replace(/\D/g,'').length >= 10 },
+    { id: 'pix',  err: 'pix',  msg: 'Chave PIX obrigatória', valid: v => v.trim().length >= 5 },
+  ];
+  campos.forEach(c => {
+    const inp = document.getElementById('inp-' + c.id);
+    const err = document.getElementById('err-' + c.err);
+    if (!c.valid(inp.value)) {
+      err.textContent = c.msg;
+      inp.classList.add('error');
+      ok = false;
+    } else {
+      err.textContent = '';
+      inp.classList.remove('error');
+    }
+  });
+  return ok;
+}
+
+function salvarInscricao() {
+  if (!validar()) return;
+
+  const corridaId = document.getElementById('inp-corrida').value;
+  const staffs = getStaffs();
+  const corridas = getCorridas();
+  const corrida = corridas.find(c => c.id === corridaId);
+
+  if (!corrida) { toast('Corrida não encontrada', 'error'); return; }
+
+  // Verificar vaga
+  const inscritos = staffs.filter(s => s.corridaId === corridaId).length;
+  if (inscritos >= corrida.total) { toast('Vagas esgotadas!', 'error'); return; }
+
+  // Verificar duplicata por telefone na mesma corrida
+  const tel = document.getElementById('inp-tel').value.replace(/\D/g,'');
+  const dup = staffs.find(s => s.telefone.replace(/\D/g,'') === tel && s.corridaId === corridaId);
+  if (dup) {
+    document.getElementById('err-tel').textContent = 'Este telefone já está inscrito nesta corrida';
+    document.getElementById('inp-tel').classList.add('error');
+    return;
+  }
+
+  const staff = {
+    id: 'st_' + Date.now(),
+    nome: document.getElementById('inp-nome').value.trim(),
+    telefone: document.getElementById('inp-tel').value,
+    corridaId: corridaId,
+    pix: document.getElementById('inp-pix').value.trim(),
+    camiseta: document.getElementById('inp-camiseta').value,
+    experiencia: document.getElementById('inp-exp').value,
+    status: 'pendente',
+    dataCadastro: new Date().toISOString()
+  };
+
+  staffs.push(staff);
+  saveStaffs(staffs);
+
+  // WhatsApp link
+  const msg = encodeURIComponent(
+    `✅ *Inscrição confirmada!*\n\n` +
+    `Olá, ${staff.nome}! Sua inscrição como staff foi recebida.\n\n` +
+    `🏃 *Corrida:* ${corrida.nome}\n` +
+    `📅 *Data:* ${corrida.dia}\n` +
+    `🕐 *Horário do staff:* ${corrida.staffHorario || corrida.horario}\n` +
+    `📍 *Local:* ${corrida.local}\n` +
+    `💰 *Cachê:* R$ ${corrida.valor || '—'}\n\n` +
+    `Aguarde a confirmação do organizador. Em breve entraremos em contato!`
+  );
+  document.getElementById('wpp-link').href = `https://wa.me/55${tel}?text=${msg}`;
+  document.getElementById('success-msg').textContent = `${staff.nome}, sua vaga em "${corrida.nome}" foi registrada. Aguarde a confirmação do organizador.`;
+
+  document.getElementById('form-content').style.display = 'none';
+  document.getElementById('success-content').style.display = 'block';
+  render();
+}
+
+// ── TOAST ──────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = (type === 'success' ? '✓ ' : '✕ ') + msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ── FECHAR AO CLICAR FORA ──────────────────────────
+document.getElementById('modal-info').addEventListener('click', e => {
+  if (e.target === e.currentTarget) fecharInfo();
+});
+document.getElementById('modal-inscricao').addEventListener('click', e => {
+  if (e.target === e.currentTarget) fecharInscricao();
+});
+
+render();
+// Atualizar se outra aba salvar dados
+window.addEventListener('storage', render);
+</script>
+</body>
+</html>
